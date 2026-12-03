@@ -8,7 +8,8 @@
 </head>
 <body>
 <main id="app">
-  <header class="topbar"><div class="brand"><span class="logo">★</span><span>Baby Reels</span></div><div class="top-actions"><span id="offlineTag">● OFFLINE READY</span><button id="parentBtn" aria-label="Parent settings">⚙</button></div></header>
+  <header class="topbar"><div class="brand"><span class="logo">★</span><span>Baby Reels</span></div><div class="top-actions"><span id="timeLeft" class="time-left">⏱ --</span><span id="offlineTag">● OFFLINE</span><button id="parentBtn" aria-label="Parent settings">⚙</button></div></header>
+  <div id="chips" class="chips" aria-label="श्रेणियाँ"></div>
   <section id="feed" class="feed" aria-label="वीडियो फीड">
     <div id="empty" class="empty"><div class="big">🎈</div><h1>चलो वीडियो देखें!</h1><p>मम्मी-पापा पहले वीडियो जोड़ें। वीडियो एक बार जोड़ने के बाद बिना इंटरनेट भी चलेंगी।</p><button class="primary" id="emptyAdd">वीडियो जोड़ें</button></div>
     <div id="slides"></div>
@@ -20,13 +21,33 @@
  <div id="pinGate"><p>माता-पिता का PIN डालें</p><input id="pinInput" inputmode="numeric" maxlength="8" type="password" placeholder="PIN"><button class="primary" id="unlockBtn">खोलें</button><p class="hint">पहली बार PIN: <b>1234</b> (बदलना न भूलें)</p><p id="pinError" class="error"></p></div>
  <div id="adminContent" class="hidden">
   <div class="stats"><div><b id="videoCount">0</b><small>वीडियो</small></div><div><b id="storageCount">0 MB</b><small>अनुमानित स्टोरेज</small></div></div>
-  <label class="field">वीडियो अपलोड करें<input id="videoFiles" type="file" accept="video/*" multiple></label>
+  <div class="youtube-box">
+    <h3>1. YouTube खोलें</h3>
+    <p class="hint">माता-पिता YouTube पर वीडियो देखें। केवल वे वीडियो डाउनलोड करें जिनके लिए डाउनलोड की अनुमति/अधिकार हो। YouTube के अपने Offline Downloads इस ऐप में सीधे Import नहीं होते।</p>
+    <a id="ytOpen" class="primary link-btn dark" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer">▶ YouTube खोलें</a>
+    <a id="ytApp" class="secondary link-btn" href="intent://www.youtube.com/#Intent;scheme=https;package=com.google.android.youtube;S.browser_fallback_url=https%3A%2F%2Fwww.youtube.com%2F;end">YouTube ऐप में खोलें (Android)</a>
+    <button id="ytCopy" class="secondary" type="button">🔗 YouTube लिंक कॉपी करें</button>
+  </div>
+  <h3>2. फोन में उपलब्ध वीडियो Import करें</h3>
+  <label class="field"><input id="videoFiles" type="file" accept="video/*" multiple></label>
+  <h3>3. लिंक से वीडियो डाउनलोड करें</h3>
+  <p class="hint">सिर्फ अपनी या अनुमति वाली वीडियो का सीधा लिंक (.mp4/.webm) डालें। YouTube/Instagram जैसे लिंक यहाँ डाउनलोड नहीं होते। साइट की CORS अनुमति ज़रूरी है।</p>
+  <input id="dlUrl" type="url" inputmode="url" placeholder="https://example.com/video.mp4">
+  <button class="primary" id="dlBtn" type="button">⬇ डाउनलोड करके सेव करें</button>
+  <div id="dlProgress" class="progress hidden"><div id="dlBar"></div></div>
+  <p id="dlStatus" class="hint"></p>
+  <label class="field">वीडियो क्वालिटी पसंद<select id="qualityPref"><option value="360">कम डेटा (360p पसंद)</option><option value="480">सामान्य (480p पसंद)</option><option value="720">HD (720p पसंद)</option></select></label>
+  <p class="hint">क्वालिटी विकल्प डाउनलोड के समय की सलाह है; PWA वीडियो को खुद re-encode नहीं करता। Import की गई फाइल की असली क्वालिटी वैसी ही रहती है।</p>
+  <div class="storage-card"><b>फोन स्टोरेज</b><span id="storageStatus">जाँच रहे हैं…</span></div>
   <p class="hint">वीडियो इसी डिवाइस में सेव होंगी और इंटरनेट के बिना चलेंगी। बड़ी वीडियो से फोन की स्टोरेज भर सकती है।</p>
   <label class="field">नई वीडियो की श्रेणी<select id="uploadCategory"><option>कार्टून</option><option>कविता</option><option>सीखें</option><option>जानवर</option><option>कहानियाँ</option><option>अन्य</option></select></label>
   <label class="field">बच्चों के लिए रोज़ाना समय सीमा (मिनट)<input id="dailyLimit" type="number" min="5" max="180" value="30"></label>
   <label class="field">Parent PIN बदलें<input id="newPin" type="password" inputmode="numeric" maxlength="8" placeholder="नया PIN (कम से कम 4 अंक)"></label>
+  <label class="field">आँखों का ब्रेक (हर कितने मिनट पर, 0 = बंद)<input id="breakEvery" type="number" min="0" max="60" value="15"></label>
+  <label class="field"><input id="autoNext" type="checkbox" style="width:auto;margin-right:8px">वीडियो खत्म होने पर अपने-आप अगली वीडियो चलाएँ</label>
   <button class="primary" id="saveSettings">सेटिंग सेव करें</button>
-  <h3>अपलोड की गई वीडियो</h3><div id="manageList" class="manage-list"></div>
+  <button class="secondary" id="moreTime" style="margin-top:10px">⏱ आज 15 मिनट और दें</button>
+  <h3>सेव की गई वीडियो</h3><div id="manageList" class="manage-list"></div>
   <button class="danger" id="clearAll">सभी वीडियो हटाएँ</button>
  </div>
 </section>
