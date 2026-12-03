@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101827"><meta name="description" content="बच्चों के लिए सुरक्षित ऑफलाइन वीडियो ऐप">
-<link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><link rel="stylesheet" href="style.css">
 <title>Baby Reels</title>
 </head>
 <body>
@@ -26,13 +26,19 @@
     <p class="hint">माता-पिता YouTube पर वीडियो देखें। केवल वे वीडियो डाउनलोड करें जिनके लिए डाउनलोड की अनुमति/अधिकार हो। YouTube के अपने Offline Downloads इस ऐप में सीधे Import नहीं होते।</p>
     <a id="ytOpen" class="primary link-btn dark" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer">▶ YouTube खोलें</a>
     <a id="ytApp" class="secondary link-btn" href="intent://www.youtube.com/#Intent;scheme=https;package=com.google.android.youtube;S.browser_fallback_url=https%3A%2F%2Fwww.youtube.com%2F;end">YouTube ऐप में खोलें (Android)</a>
+    <p class="hint">💡 सबसे आसान: YouTube ऐप में वीडियो पर <b>Share → Baby Reels</b> दबाएँ (ऐप Home screen पर Install होना चाहिए)। या नीचे लिंक चिपकाएँ।</p>
     <button id="ytCopy" class="secondary" type="button">🔗 YouTube लिंक कॉपी करें</button>
   </div>
-  <h3>2. फोन में उपलब्ध वीडियो Import करें</h3>
+  <h3>2. YouTube / Instagram लिंक जोड़ें</h3>
+  <p class="hint">YouTube वीडियो/Shorts और सार्वजनिक Instagram Reel/Post इसी ऐप की फीड में जोड़े जा सकते हैं। चलाने के लिए इंटरनेट चाहिए; Instagram में embed बंद हो तो मूल लिंक खुलेगा।</p>
+  <input id="ytUrl" type="url" inputmode="url" placeholder="YouTube, Shorts या Instagram Reel लिंक">
+  <button class="primary" id="ytAdd" type="button">＋ लिंक को Baby Reels में जोड़ें</button>
+  <p id="ytStatus" class="hint"></p>
+  <h3>3. फोन में उपलब्ध वीडियो Import करें</h3>
   <label class="field"><input id="videoFiles" type="file" accept="video/*" multiple></label>
-  <h3>3. लिंक से वीडियो डाउनलोड करें</h3>
-  <p class="hint">सिर्फ अपनी या अनुमति वाली वीडियो का सीधा लिंक (.mp4/.webm) डालें। YouTube/Instagram जैसे लिंक यहाँ डाउनलोड नहीं होते। साइट की CORS अनुमति ज़रूरी है।</p>
-  <input id="dlUrl" type="url" inputmode="url" placeholder="https://example.com/video.mp4">
+  <h3>4. वीडियो फाइल लिंक डाउनलोड करें</h3>
+  <p class="hint">अपनी/अनुमति वाली सीधी MP4 या WebM फाइल का लिंक डालें। YouTube/Instagram पेज लिंक से वीडियो फाइल डाउनलोड नहीं होती। होस्टिंग साइट की CORS अनुमति जरूरी है।</p>
+  <input id="dlUrl" type="url" inputmode="url" placeholder="https://example.com/your-video.mp4">
   <button class="primary" id="dlBtn" type="button">⬇ डाउनलोड करके सेव करें</button>
   <div id="dlProgress" class="progress hidden"><div id="dlBar"></div></div>
   <p id="dlStatus" class="hint"></p>
