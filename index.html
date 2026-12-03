@@ -29,16 +29,16 @@
     <p class="hint">💡 सबसे आसान: YouTube ऐप में वीडियो पर <b>Share → Baby Reels</b> दबाएँ (ऐप Home screen पर Install होना चाहिए)। या नीचे लिंक चिपकाएँ।</p>
     <button id="ytCopy" class="secondary" type="button">🔗 YouTube लिंक कॉपी करें</button>
   </div>
-  <h3>2. YouTube / Instagram लिंक जोड़ें</h3>
-  <p class="hint">YouTube वीडियो/Shorts और सार्वजनिक Instagram Reel/Post इसी ऐप की फीड में जोड़े जा सकते हैं। चलाने के लिए इंटरनेट चाहिए; Instagram में embed बंद हो तो मूल लिंक खुलेगा।</p>
-  <input id="ytUrl" type="url" inputmode="url" placeholder="YouTube, Shorts या Instagram Reel लिंक">
-  <button class="primary" id="ytAdd" type="button">＋ लिंक को Baby Reels में जोड़ें</button>
+  <h3>2. YouTube लिंक जोड़ें (इसी ऐप में चलेगी)</h3>
+  <p class="hint">YouTube का आधिकारिक player इस्तेमाल होता है, डाउनलोड नहीं होता, इसलिए चलाने के लिए इंटरनेट चाहिए। कुछ वीडियो के मालिक embed बंद रखते हैं, वे नहीं चलेंगी।</p>
+  <input id="ytUrl" type="url" inputmode="url" placeholder="https://youtu.be/…">
+  <button class="primary" id="ytAdd" type="button">＋ YouTube वीडियो जोड़ें</button>
   <p id="ytStatus" class="hint"></p>
   <h3>3. फोन में उपलब्ध वीडियो Import करें</h3>
   <label class="field"><input id="videoFiles" type="file" accept="video/*" multiple></label>
-  <h3>4. वीडियो फाइल लिंक डाउनलोड करें</h3>
-  <p class="hint">अपनी/अनुमति वाली सीधी MP4 या WebM फाइल का लिंक डालें। YouTube/Instagram पेज लिंक से वीडियो फाइल डाउनलोड नहीं होती। होस्टिंग साइट की CORS अनुमति जरूरी है।</p>
-  <input id="dlUrl" type="url" inputmode="url" placeholder="https://example.com/your-video.mp4">
+  <h3>4. लिंक से वीडियो डाउनलोड करें (ऑफलाइन के लिए)</h3>
+  <p class="hint">सिर्फ अपनी या अनुमति वाली वीडियो का सीधा लिंक (.mp4/.webm) डालें। YouTube/Instagram जैसे लिंक यहाँ डाउनलोड नहीं होते। साइट की CORS अनुमति ज़रूरी है।</p>
+  <input id="dlUrl" type="url" inputmode="url" placeholder="https://example.com/video.mp4">
   <button class="primary" id="dlBtn" type="button">⬇ डाउनलोड करके सेव करें</button>
   <div id="dlProgress" class="progress hidden"><div id="dlBar"></div></div>
   <p id="dlStatus" class="hint"></p>
