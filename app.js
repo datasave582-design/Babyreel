@@ -4,6 +4,7 @@ let db, allVideos=[], mode='all', currentUrls=[], observer=null;
 const $=id=>document.getElementById(id);
 const today=()=>new Date().toDateString();
 function ytId(s){const m=String(s||'').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtube-nocookie\.com\/embed\/)([A-Za-z0-9_-]{11})/);return m?m[1]:null}
+function igUrl(s){try{const u=new URL(String(s||''));if(!/(^|\.)instagram\.com$/i.test(u.hostname))return null;const m=u.pathname.match(/^\/(?:reel|reels|p|tv)\/([A-Za-z0-9_-]+)/);if(!m)return null;const k=u.pathname.split('/')[1]==='reels'?'reel':u.pathname.split('/')[1];return 'https://www.instagram.com/'+k+'/'+m[1]+'/'}catch(e){return null}}
 
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2600)}
 
@@ -55,6 +56,15 @@ function ytSlide(v,i,n){
   el.resetYt=()=>stage.querySelector('.yt-frame')?.remove();
   return el;
 }
+function igSlide(v,i,n){
+  const el=document.createElement('article');el.className='slide yt-slide ig-slide';
+  el.innerHTML='<span class="category-chip">Instagram Reel</span><div class="yt-stage ig-stage"><div class="ig-placeholder">📱<b>Instagram वीडियो</b><span>चलाने के लिए इंटरनेट चाहिए</span><a class="primary ig-open" target="_blank" rel="noopener noreferrer">Instagram में खोलें</a></div></div><div class="video-shade"><p class="video-title"></p><span class="video-meta"></span></div><div class="video-actions"><button class="round fav" aria-label="पसंदीदा">♡</button></div>';
+  el.querySelector('.video-title').textContent=v.name;el.querySelector('.video-meta').textContent=`${i+1} / ${n} · Baby Reels`;
+  const stage=el.querySelector('.ig-stage'),open=el.querySelector('.ig-open');open.href=v.url;
+  stage.querySelector('.ig-placeholder').onclick=e=>{if(e.target.closest('a'))return;if(!navigator.onLine){toast('Instagram Reel के लिए इंटरनेट चाहिए।');return}if(overLimit())return showLimit();const f=document.createElement('iframe');f.className='yt-frame social-frame';f.title=v.name;f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;f.referrerPolicy='strict-origin-when-cross-origin';f.src=v.url.replace(/\/$/,'')+'/embed/';stage.innerHTML='';stage.append(f)};
+  const fb=el.querySelector('.fav');fb.textContent=v.fav?'♥':'♡';fb.onclick=async()=>{v.fav=!v.fav;await put(v);fb.textContent=v.fav?'♥':'♡';if(v.fav)burstHeart(el);else if(mode==='fav')render(true)};
+  el.resetYt=()=>stage.querySelector('.social-frame')?.remove();return el;
+}
 function stopAll(){document.querySelectorAll('video').forEach(v=>v.pause());document.querySelectorAll('.yt-frame').forEach(f=>f.remove())}
 
 function render(keepScroll){
@@ -67,6 +77,7 @@ function render(keepScroll){
   const auto=settings().autoNext;
   list.forEach((v,i)=>{
     if(v.kind==='yt'){slides.appendChild(ytSlide(v,i,list.length));return}
+    if(v.kind==='instagram'){slides.appendChild(igSlide(v,i,list.length));return}
     const url=URL.createObjectURL(v.blob);currentUrls.push(url);
     const el=document.createElement('article');el.className='slide';
     el.innerHTML='<video playsinline muted preload="metadata"></video><span class="category-chip"></span><div class="video-shade"><p class="video-title"></p><span class="video-meta"></span></div><div class="video-actions"><button class="round fav" aria-label="पसंदीदा">♡</button><button class="round sound" aria-label="आवाज़">🔇</button></div>';
@@ -182,15 +193,19 @@ $('ytCopy').onclick=async()=>{
 // Non-Android devices can't use intent://; fall back to plain web link.
 if(!/Android/i.test(navigator.userAgent))$('ytApp').href='https://www.youtube.com/';
 
-/* ---------- Add YouTube link (official embed, not a download) ---------- */
+/* ---------- Add YouTube / Instagram links to in-app feed ---------- */
 $('ytAdd').onclick=async()=>{
-  const st=$('ytStatus'),id=ytId($('ytUrl').value);
-  if(!id){st.textContent='सही YouTube लिंक डालें (youtube.com या youtu.be)।';return}
-  if(allVideos.some(v=>v.ytId===id)){st.textContent='यह वीडियो पहले से जुड़ी है।';return}
-  let name='YouTube वीडियो';
-  try{const r=await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+id));if(r.ok)name=(await r.json()).title||name}catch(e){}
+ const st=$('ytStatus'),raw=$('ytUrl').value.trim(),id=ytId(raw),instagram=igUrl(raw);
+ if(!id&&!instagram){st.textContent='सही YouTube / Shorts या सार्वजनिक Instagram Reel/Post लिंक डालें।';return}
+ if(id){
+  if(allVideos.some(v=>v.kind==='yt'&&v.ytId===id)){st.textContent='यह वीडियो पहले से जुड़ी है।';return}
+  let name='YouTube वीडियो';try{const r=await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+id));if(r.ok)name=(await r.json()).title||name}catch(e){}
   await put({id:crypto.randomUUID(),kind:'yt',ytId:id,name,category:$('uploadCategory').value,added:Date.now(),fav:false});
-  $('ytUrl').value='';st.textContent='✅ जुड़ गई: '+name;await refresh();
+  $('ytUrl').value='';st.textContent='✅ YouTube वीडियो फीड में जुड़ गई। चलाने के लिए इंटरनेट चाहिए।';await refresh();return;
+ }
+ if(allVideos.some(v=>v.kind==='instagram'&&v.url===instagram)){st.textContent='यह लिंक पहले से जुड़ा है।';return}
+ await put({id:crypto.randomUUID(),kind:'instagram',url:instagram,name:'Instagram Reel',category:$('uploadCategory').value,added:Date.now(),fav:false});
+ $('ytUrl').value='';st.textContent='✅ Instagram लिंक फीड में जुड़ गया। सार्वजनिक Reel और embed अनुमति जरूरी है।';await refresh();
 };
 
 /* ---------- Import from phone ---------- */
@@ -201,13 +216,50 @@ $('videoFiles').onchange=async e=>{
   e.target.value='';await refresh();toast(n+' वीडियो सेव हुईं। अब ऑफलाइन चलेंगी।');
 };
 
+/* ---------- Record video with the phone camera ---------- */
+let cameraStream=null, cameraRecorder=null, cameraChunks=[];
+function stopCameraTracks(){if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null}}
+$('cameraStart').onclick=async()=>{
+  const status=$('cameraStatus'),preview=$('cameraPreview');
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){
+    status.textContent='इस ब्राउज़र में लाइव कैमरा रिकॉर्डिंग उपलब्ध नहीं है। नीचे फोन के कैमरा ऐप वाला विकल्प इस्तेमाल करें।';return;
+  }
+  try{
+    cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:true});
+    preview.srcObject=cameraStream;preview.classList.remove('hidden');
+    const types=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'];
+    const mimeType=types.find(t=>MediaRecorder.isTypeSupported(t));
+    cameraRecorder=new MediaRecorder(cameraStream,mimeType?{mimeType}:undefined);cameraChunks=[];
+    cameraRecorder.ondataavailable=e=>{if(e.data&&e.data.size)cameraChunks.push(e.data)};
+    cameraRecorder.onerror=()=>{status.textContent='रिकॉर्डिंग में समस्या आई। कैमरा अनुमति जाँचें।';stopCameraTracks()};
+    cameraRecorder.onstop=async()=>{
+      const blob=new Blob(cameraChunks,{type:cameraRecorder.mimeType||'video/webm'});
+      cameraChunks=[];stopCameraTracks();preview.pause();preview.srcObject=null;preview.classList.add('hidden');
+      $('cameraStart').disabled=false;$('cameraStop').classList.add('hidden');
+      if(!blob.size){status.textContent='वीडियो रिकॉर्ड नहीं हुई। दोबारा कोशिश करें।';return}
+      const ext=blob.type.includes('mp4')?'mp4':'webm';
+      try{await put({id:crypto.randomUUID(),name:'Camera Video '+new Date().toLocaleString('hi-IN'),category:$('uploadCategory').value,blob,added:Date.now(),fav:false});await refresh();status.textContent='✅ कैमरे की वीडियो Baby Reels में सेव हो गई।';toast('कैमरा वीडियो सेव हो गई।')}
+      catch(err){status.textContent='वीडियो सेव नहीं हो सकी: '+(err.message||err)}
+    };
+    cameraRecorder.start(1000);$('cameraStart').disabled=true;$('cameraStop').classList.remove('hidden');status.textContent='🔴 रिकॉर्डिंग चालू है…';
+  }catch(err){stopCameraTracks();status.textContent='कैमरा नहीं खुला: '+(err.message||err)+'. साइट को कैमरा अनुमति दें और HTTPS पर खोलें।'}
+};
+$('cameraStop').onclick=()=>{if(cameraRecorder&&cameraRecorder.state!=='inactive')cameraRecorder.stop()};
+$('cameraFile').onchange=async e=>{
+  const f=e.target.files?.[0];e.target.value='';if(!f)return;
+  if(!f.type.startsWith('video/')){toast('कृपया वीडियो रिकॉर्ड करें।');return}
+  try{await put({id:crypto.randomUUID(),name:f.name.replace(/\.[^.]+$/,'')||'Camera Video',category:$('uploadCategory').value,blob:f,added:Date.now(),fav:false});await refresh();$('cameraStatus').textContent='✅ कैमरा ऐप की वीडियो Baby Reels में सेव हो गई।';toast('कैमरा वीडियो सेव हो गई।')}
+  catch(err){$('cameraStatus').textContent='वीडियो सेव नहीं हुई: '+(err.message||err)}
+};
+window.addEventListener('pagehide',stopCameraTracks);
+
 /* ---------- Download from direct link ---------- */
 const BLOCKED=/(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com|instagram\.com|facebook\.com|fb\.watch|tiktok\.com)$/i;
 async function downloadFromUrl(){
   const status=$('dlStatus'),bar=$('dlBar'),wrap=$('dlProgress'),btn=$('dlBtn');
   let u;try{u=new URL($('dlUrl').value.trim())}catch(e){status.textContent='सही लिंक डालें (https://…)';return}
   if(!/^https?:$/.test(u.protocol)){status.textContent='सिर्फ http/https लिंक चलेंगे।';return}
-  if(BLOCKED.test(u.hostname)){status.textContent='YouTube/Instagram/TikTok जैसे प्लेटफ़ॉर्म की वीडियो यहाँ डाउनलोड नहीं हो सकतीं (उनकी शर्तें इसकी अनुमति नहीं देतीं)। YouTube का लिंक ऊपर "YouTube लिंक जोड़ें" में डालें, वह इसी ऐप में चलेगी।';return}
+  if(BLOCKED.test(u.hostname)){status.textContent='YouTube/Instagram लिंक से फाइल डाउनलोड समर्थित नहीं है। ऊपर वाले लिंक बॉक्स में डालकर YouTube वीडियो या सार्वजनिक Instagram Reel को फीड में जोड़ें; ऑफलाइन के लिए अपनी वीडियो Import करें या सीधा MP4 लिंक दें।';return}
   btn.disabled=true;wrap.classList.remove('hidden');bar.style.width='0%';status.textContent='डाउनलोड शुरू…';
   try{
     const res=await fetch(u.href);

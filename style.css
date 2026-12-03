@@ -22,3 +22,5 @@
 .yt-thumb,.yt-frame{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover}
 .yt-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:76px;height:76px;border-radius:50%;background:#ff0033;color:#fff;font-size:30px;border:3px solid #fff}
 .yt-slide .video-actions{bottom:95px}
+
+.camera-preview{width:100%;max-height:42vh;object-fit:contain;background:#101827;border-radius:14px;margin:10px 0}.camera-actions{display:grid;gap:9px}.camera-actions .danger{padding:13px;border-radius:14px;font-weight:850}.camera-fallback{display:block;text-align:center;margin-top:10px;cursor:pointer}
