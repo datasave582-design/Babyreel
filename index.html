@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827"><meta name="description" content="बच्चों के लिए सुरक्षित ऑफलाइन वीडियो ऐप">
+<link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css">
+<title>Baby Reels</title>
+</head>
+<body>
+<main id="app">
+  <header class="topbar"><div class="brand"><span class="logo">★</span><span>Baby Reels</span></div><div class="top-actions"><span id="offlineTag">● OFFLINE READY</span><button id="parentBtn" aria-label="Parent settings">⚙</button></div></header>
+  <section id="feed" class="feed" aria-label="वीडियो फीड">
+    <div id="empty" class="empty"><div class="big">🎈</div><h1>चलो वीडियो देखें!</h1><p>मम्मी-पापा पहले वीडियो जोड़ें। वीडियो एक बार जोड़ने के बाद बिना इंटरनेट भी चलेंगी।</p><button class="primary" id="emptyAdd">वीडियो जोड़ें</button></div>
+    <div id="slides"></div>
+  </section>
+  <nav class="bottom"><button class="navbtn active" id="homeBtn">⌂<small>वीडियो</small></button><button class="navbtn" id="favBtn">♡<small>पसंदीदा</small></button><button class="navbtn" id="categoryBtn">▦<small>श्रेणियाँ</small></button></nav>
+</main>
+<section id="parentPanel" class="panel hidden">
+ <div class="panel-head"><div><span class="eyebrow">PARENT ZONE</span><h2>माता-पिता सेटिंग</h2></div><button class="close" id="closePanel">✕</button></div>
+ <div id="pinGate"><p>माता-पिता का PIN डालें</p><input id="pinInput" inputmode="numeric" maxlength="8" type="password" placeholder="PIN"><button class="primary" id="unlockBtn">खोलें</button><p class="hint">पहली बार PIN: <b>1234</b> (बदलना न भूलें)</p><p id="pinError" class="error"></p></div>
+ <div id="adminContent" class="hidden">
+  <div class="stats"><div><b id="videoCount">0</b><small>वीडियो</small></div><div><b id="storageCount">0 MB</b><small>अनुमानित स्टोरेज</small></div></div>
+  <div class="youtube-box">
+    <b>1. YouTube खोलें</b>
+    <p class="hint">माता-पिता YouTube पर वीडियो देखें। केवल वे वीडियो डाउनलोड करें जिनके लिए डाउनलोड की अनुमति/अधिकार हो। YouTube के अपने Offline Downloads इस ऐप में सीधे Import नहीं होते।</p>
+    <button class="secondary" id="youtubeBtn">▶ YouTube खोलें</button>
+  </div>
+  <label class="field">2. फोन में उपलब्ध वीडियो Import करें<input id="videoFiles" type="file" accept="video/*" multiple></label>
+  <label class="field">वीडियो क्वालिटी पसंद<select id="qualityMode"><option value="small">कम स्टोरेज (360p पसंद)</option><option value="medium" selected>सामान्य (480p पसंद)</option><option value="high">HD (720p पसंद)</option><option value="original">Original quality</option></select></label>
+  <p class="hint">क्वालिटी विकल्प डाउनलोड के समय की सलाह है; PWA वीडियो को खुद re-encode या YouTube से डाउनलोड नहीं करता। Import की गई फाइल की असली क्वालिटी वैसी ही रहती है।</p>
+  <div class="storage-card"><b>फोन स्टोरेज</b><span id="storageStatus">स्टोरेज जाँची जा रही है…</span></div>
+  <p class="hint">वीडियो इसी डिवाइस में सेव होंगी और इंटरनेट के बिना चलेंगी। बड़ी वीडियो से फोन की स्टोरेज भर सकती है।</p>
+  <label class="field">नई वीडियो की श्रेणी<select id="uploadCategory"><option>कार्टून</option><option>कविता</option><option>सीखें</option><option>जानवर</option><option>कहानियाँ</option><option>अन्य</option></select></label>
+  <label class="field">बच्चों के लिए रोज़ाना समय सीमा (मिनट)<input id="dailyLimit" type="number" min="5" max="180" value="30"></label>
+  <label class="field">Parent PIN बदलें<input id="newPin" type="password" inputmode="numeric" maxlength="8" placeholder="नया PIN (कम से कम 4 अंक)"></label>
+  <button class="primary" id="saveSettings">सेटिंग सेव करें</button>
+  <h3>अपलोड की गई वीडियो</h3><div id="manageList" class="manage-list"></div>
+  <button class="danger" id="clearAll">सभी वीडियो हटाएँ</button>
+ </div>
+</section>
+<div id="toast" class="toast"></div>
+<script src="app.js"></script>
+</body></html>

@@ -1,0 +1,45 @@
+# Baby Reels — Offline PWA + Android APK starter
+
+## क्या मिलता है
+- Instagram Reels जैसा vertical swipe feed
+- Parent PIN (पहली बार `1234`; पहली बार में बदलें)
+- Parent द्वारा कई वीडियो upload
+- वीडियो IndexedDB में इसी डिवाइस पर सेव; बाद में offline playback
+- Parent Zone से YouTube खोलने का shortcut
+- फोन में पहले से उपलब्ध/कानूनी रूप से डाउनलोड की गई वीडियो Import
+- Browser storage estimate और कम जगह होने पर चेतावनी
+- 9:16 short-video display layout
+- पसंदीदा वीडियो, श्रेणी, daily screen-time reminder/lock
+- PWA install support और Android Capacitor wrapper configuration
+
+## चलाने का तरीका (PWA)
+1. इस फोल्डर को HTTPS hosting पर publish करें (GitHub Pages भी ठीक है)।
+2. Android Chrome में URL खोलें और `Install app` / `Add to Home screen` चुनें।
+3. Parent ⚙ में जाकर PIN बदलें और वीडियो upload करें।
+4. वीडियो upload पूरा होने के बाद एक बार ऐप खोलकर जाँच लें; फिर airplane mode में offline test करें।
+
+> PWA को `file://` से खोलने पर Service Worker install नहीं होगा। HTTPS या localhost जरूरी है।
+
+## Android APK बनाना
+यह source project APK का build-ready wrapper setup देता है; APK बनाने के लिए Android Studio/Node.js वाला कंप्यूटर चाहिए।
+1. Node.js LTS और Android Studio install करें।
+2. इस project folder में terminal खोलें:
+   ```bash
+   npm install
+   mkdir www
+   cp index.html style.css app.js manifest.webmanifest sw.js www/
+   npx cap add android
+   npx cap sync android
+   npx cap open android
+   ```
+3. Android Studio में Build > Build Bundle(s) / APK(s) > Build APK(s) चुनें।
+4. APK Android device में install करें। Play Store पर डालने से पहले privacy policy, content rating, app signing और child-safety review पूरा करें।
+
+## महत्वपूर्ण सीमाएँ
+- वीडियो upload इस संस्करण में **उसी फोन/ब्राउज़र के अंदर** IndexedDB में सेव करता है। दूसरे फोन पर अपने आप sync नहीं होता। Cloud sync चाहिए तो Firebase Storage + Firestore और parent authentication जोड़ना होगा।
+- Quality selector केवल डाउनलोड/चयन के लिए सलाह (360p/480p/720p/Original) है; यह इस PWA में वीडियो को re-encode नहीं करता। असली फाइल की quality/size वही रहती है। कम स्टोरेज चाहिए तो डाउनलोड करते समय YouTube/स्रोत में कम quality चुनें, जहाँ वैध रूप से उपलब्ध हो।
+- वीडियो फाइलें फोन की storage लेती हैं। पर्याप्त खाली जगह रखें; ऐप के data/cache साफ करने या uninstall करने से सेव वीडियो मिट सकती हैं। जरूरी वीडियो की मूल कॉपी अलग रखें।
+- यह ऐप बाहरी इंटरनेट feed या YouTube से वीडियो नहीं खींचता। केवल माता-पिता द्वारा चुनी/अपलोड की गई वीडियो दिखती हैं।
+- 3–6 साल के बच्चों के लिए विज्ञापन, public chat, comments और open web links शामिल नहीं किए गए हैं।
+- Daily limit एक साधारण on-device reminder है, मजबूत parental-control/OS-level lock नहीं। बच्चे की डिवाइस पर Android Screen Pinning या Google Family Link का उपयोग करें।
+- वीडियो के कॉपीराइट/उपयोग की अनुमति सुनिश्चित करें।

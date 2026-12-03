@@ -1,0 +1,9 @@
+{
+  "name": "Baby Reels Offline",
+  "short_name": "Baby Reels",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#101827",
+  "theme_color": "#101827",
+  "description": "बच्चों के लिए माता-पिता द्वारा चुने गए सुरक्षित ऑफलाइन वीडियो"
+}

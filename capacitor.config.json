@@ -1,0 +1,6 @@
+{
+  "appId": "com.babyreels.offline",
+  "appName": "Baby Reels",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
