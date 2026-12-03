@@ -18,9 +18,34 @@
 </main>
 <section id="parentPanel" class="panel hidden">
  <div class="panel-head"><div><span class="eyebrow">PARENT ZONE</span><h2>माता-पिता सेटिंग</h2></div><button class="close" id="closePanel">✕</button></div>
- <div id="pinGate"><p>माता-पिता का PIN डालें</p><input id="pinInput" inputmode="numeric" maxlength="8" type="password" placeholder="PIN"><button class="primary" id="unlockBtn">खोलें</button><p class="hint">पहली बार PIN: <b>1234</b> (बदलना न भूलें)</p><p id="pinError" class="error"></p></div>
+ <div id="pinGate"><p>माता-पिता का PIN डालें</p><input id="pinInput" inputmode="numeric" maxlength="8" type="password" placeholder="PIN"><button class="primary" id="unlockBtn">खोलें</button><p class="hint">इस डिवाइस का लोकल Parent PIN है। Cloud Admin के लिए नीचे सुरक्षित Admin PIN लॉगिन इस्तेमाल करें।</p><p id="pinError" class="error"></p></div>
  <div id="adminContent" class="hidden">
   <div class="stats"><div><b id="videoCount">0</b><small>वीडियो</small></div><div><b id="storageCount">0 MB</b><small>अनुमानित स्टोरेज</small></div></div>
+  <section class="youtube-box" id="cloudAdminPanel">
+    <h3>☁️ Baby Reels Cloud Admin Control</h3>
+    <p class="hint">एक बार Firebase Project configure और deploy होने पर विज्ञापन व अनिवार्य ऐप अपडेट सभी ऑनलाइन डिवाइस पर लागू होंगे।</p>
+    <div id="cloudLoginBox">
+      <label class="field">Cloud Admin PIN (6–12 अंक)<input id="cloudAdminPin" type="password" inputmode="numeric" maxlength="12" placeholder="सुरक्षित Admin PIN"></label>
+      <button class="primary" id="cloudLoginBtn" type="button">Cloud Admin Login</button>
+    </div>
+    <p id="cloudStatus" class="hint" aria-live="polite">Firebase सेटअप की जाँच हो रही है…</p>
+    <div id="cloudAdminControls" class="hidden">
+      <h4>📢 Scheduled Advertisement</h4>
+      <label class="field">विज्ञापन का नाम<input id="adTitle" type="text" maxlength="100" placeholder="विज्ञापन शीर्षक"></label>
+      <label class="field">फोटो या वीडियो चुनें<input id="adMediaFile" type="file" accept="image/*,video/*"></label>
+      <label class="field">विज्ञापन लिंक (वैकल्पिक)<input id="adLink" type="url" placeholder="https://..."></label>
+      <label class="field">शुरू होने का समय<input id="adStart" type="datetime-local"></label>
+      <label class="field">समाप्ति का समय<input id="adEnd" type="datetime-local"></label>
+      <button class="primary" id="adPublishBtn" type="button">विज्ञापन प्रकाशित / Schedule करें</button>
+      <h4>⬆️ Mandatory App Update</h4>
+      <label class="field">न्यूनतम Version (जैसे 7.0.1)<input id="releaseVersion" type="text" value="7.0.0"></label>
+      <label class="field">अपडेट संदेश<input id="releaseMessage" type="text" value="नया Baby Reels अपडेट जरूरी है।"></label>
+      <label class="field"><input id="forceUpdate" type="checkbox" style="width:auto;margin-right:8px">पुराने Version को ब्लॉक करें</label>
+      <button class="primary" id="releasePublishBtn" type="button">Update Rule Publish करें</button>
+      <p class="hint">नोट: यह release gate न्यूनतम Version लागू करता है। नई वेबसाइट फाइलें भी hosting पर deploy करनी होंगी; केवल Version नंबर बदलने से नया code अपने आप upload नहीं होता।</p>
+      <button class="secondary" id="cloudLogoutBtn" type="button">Cloud Admin Logout</button>
+    </div>
+  </section>
   <div class="youtube-box">
     <h3>1. YouTube खोलें</h3>
     <p class="hint">माता-पिता YouTube पर वीडियो देखें। केवल वे वीडियो डाउनलोड करें जिनके लिए डाउनलोड की अनुमति/अधिकार हो। YouTube के अपने Offline Downloads इस ऐप में सीधे Import नहीं होते।</p>
@@ -65,4 +90,5 @@
 </section>
 <div id="toast" class="toast"></div>
 <script src="app.js"></script>
+<script type="module" src="cloud-admin.js"></script>
 </body></html>

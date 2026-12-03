@@ -1,9 +1,10 @@
 {
   "name": "baby-reels",
-  "version": "1.0.0",
+  "version": "7.0.0",
   "private": true,
   "scripts": {
-    "build": "echo Copy web assets to www/ for Capacitor"
+    "build": "mkdir -p www && cp index.html style.css app.js sw.js manifest.webmanifest icon-192.png icon-512.png firebase-config.js cloud-admin.js www/",
+    "deploy:firebase": "firebase deploy --only firestore:rules,storage,functions"
   },
   "dependencies": {
     "@capacitor/android": "^6.2.0",
