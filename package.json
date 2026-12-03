@@ -1,10 +1,10 @@
 {
   "name": "baby-reels",
-  "version": "7.0.0",
+  "version": "7.1.0",
   "private": true,
   "scripts": {
-    "build": "mkdir -p www && cp index.html style.css app.js sw.js manifest.webmanifest icon-192.png icon-512.png firebase-config.js cloud-admin.js admin.html admin.js www/",
-    "deploy:firebase": "firebase deploy --only firestore:rules,storage,functions"
+    "build": "mkdir -p www && cp index.html style.css app.js sw.js manifest.webmanifest icon-192.png icon-512.png firebase-config.js cloud-admin.js www/",
+    "deploy:firebase": "firebase deploy --only firestore:rules"
   },
   "dependencies": {
     "@capacitor/android": "^6.2.0",

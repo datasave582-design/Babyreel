@@ -1,22 +1,17 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js';
-import { getAuth, signInWithCustomToken, signOut } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js';
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, collection, addDoc, onSnapshot, query, where, orderBy, serverTimestamp, updateDoc } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js';
-import { getStorage, ref, uploadBytes, getDownloadURL } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-storage.js';
-import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-functions.js';
-import { initializeAppCheck, ReCaptchaEnterpriseProvider, ReCaptchaV3Provider } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-app-check.js';
-import { firebaseConfig, firebaseReady, appCheckSiteKey, appCheckProvider } from './firebase-config.js';
+import { firebaseConfig, firebaseReady } from './firebase-config.js';
 
 const $ = id => document.getElementById(id);
 const status = (s, bad=false) => { const el=$('cloudStatus'); if(el){el.textContent=s;el.style.color=bad?'#b42318':'';} };
-let app, auth, db, storage, functions, stopAds=null;
-const APP_VERSION='7.0.0';
-const configured=()=>firebaseReady && !String(appCheckSiteKey).includes('PASTE_');
+const ADMIN_EMAIL='admin@gmail.com';
+let app, auth, db, stopAds=null;
+const APP_VERSION='7.1.0';
+const configured=()=>firebaseReady;
 function startFirebase(){
  app=initializeApp(firebaseConfig);
- if(['localhost','127.0.0.1'].includes(location.hostname)&&localStorage.getItem('br-appcheck-debug'))self.FIREBASE_APPCHECK_DEBUG_TOKEN=true;
- const provider=appCheckProvider==='enterprise'?new ReCaptchaEnterpriseProvider(appCheckSiteKey):new ReCaptchaV3Provider(appCheckSiteKey);
- initializeAppCheck(app,{provider,isTokenAutoRefreshEnabled:true});
- auth=getAuth(app);db=getFirestore(app);storage=getStorage(app);functions=getFunctions(app);
+ auth=getAuth(app);db=getFirestore(app);
 }
 
 function ensureOverlay(){
@@ -57,27 +52,40 @@ async function checkMandatoryUpdate(){
 async function init(){
  if(!configured()){status('Firebase सेटअप बाकी है। पहले firebase-config.js में Project की जानकारी भरें।',true);return}
  startFirebase();
+ onAuthStateChanged(auth,user=>showAdmin(user));
  watchAds();await checkMandatoryUpdate();
+}
+function showAdmin(user){
+ const isAdmin=!!user && String(user.email||'').toLowerCase()===ADMIN_EMAIL;
+ $('cloudAdminControls').classList.toggle('hidden',!isAdmin);
+ $('cloudLoginBox').classList.toggle('hidden',isAdmin);
+ if(isAdmin){status('Admin सुरक्षित रूप से लॉगिन है।');watchAds();checkMandatoryUpdate();}
 }
 $('cloudLoginBtn')?.addEventListener('click',async()=>{
  try{
-  if(!configured())throw new Error('Firebase config और App Check site key भरना बाकी है।');
-  const pin=$('cloudAdminPin').value.trim();if(!/^\d{6,12}$/.test(pin))throw new Error('Admin PIN 6 से 12 अंकों का रखें।');
+  if(!configured())throw new Error('Firebase config भरना बाकी है।');
+  const email=$('cloudAdminEmail').value.trim().toLowerCase();
+  const password=$('cloudAdminPassword').value;
+  if(email!==ADMIN_EMAIL)throw new Error('यह Admin Email अधिकृत नहीं है।');
+  if(!password)throw new Error('Admin Password डालें।');
   if(!app)startFirebase();
-  const verify=httpsCallable(functions,'verifyAdminPin');const result=await verify({pin});await signInWithCustomToken(auth,result.data.token);
-  $('cloudAdminControls').classList.remove('hidden');$('cloudLoginBox').classList.add('hidden');status('Admin सुरक्षित रूप से लॉगिन है।');watchAds();await checkMandatoryUpdate();
- }catch(e){status(e.message||'लॉगिन नहीं हुआ।',true)}
+  const credential=await signInWithEmailAndPassword(auth,email,password);
+  if(String(credential.user.email||'').toLowerCase()!==ADMIN_EMAIL){await signOut(auth);throw new Error('यह Admin Email अधिकृत नहीं है।');}
+  $('cloudAdminPassword').value='';showAdmin(credential.user);
+ }catch(e){status(e.code==='auth/invalid-credential'?'Email या Password गलत है।':(e.message||'लॉगिन नहीं हुआ।'),true)}
 });
 $('cloudLogoutBtn')?.addEventListener('click',async()=>{if(auth)await signOut(auth);$('cloudAdminControls').classList.add('hidden');$('cloudLoginBox').classList.remove('hidden');status('Admin लॉगआउट हो गया।')});
 $('adPublishBtn')?.addEventListener('click',async()=>{
  try{
-  if(!auth?.currentUser)throw new Error('पहले Admin लॉगिन करें।');
-  const file=$('adMediaFile').files[0];if(!file||!(/^(image\/|video\/)/.test(file.type)))throw new Error('फोटो या वीडियो चुनें।');
+  if(!auth?.currentUser || String(auth.currentUser.email||'').toLowerCase()!==ADMIN_EMAIL)throw new Error('पहले अधिकृत Admin लॉगिन करें।');
   const title=$('adTitle').value.trim();if(!title)throw new Error('विज्ञापन का नाम लिखें।');
+  const mediaUrl=$('adMediaUrl').value.trim();let media;
+  try{media=new URL(mediaUrl)}catch(e){throw new Error('सही HTTPS Media URL डालें।')}
+  if(media.protocol!=='https:')throw new Error('Media URL HTTPS होना चाहिए।');
   const start=new Date($('adStart').value),end=new Date($('adEnd').value);if(!Number.isFinite(+start)||!Number.isFinite(+end)||end<=start)throw new Error('सही शुरू और समाप्ति समय चुनें।');
-  const path='advertisements/'+Date.now()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');const fileRef=ref(storage,path);await uploadBytes(fileRef,file);const mediaUrl=await getDownloadURL(fileRef);
-  await addDoc(collection(db,'advertisements'),{title,mediaType:file.type.startsWith('video/')?'video':'image',mediaUrl,storagePath:path,linkUrl:$('adLink').value.trim()||'',startAt:start,endAt:end,enabled:true,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid});
-  status('विज्ञापन शेड्यूल होकर Cloud में प्रकाशित हो गया।');$('adTitle').value='';$('adMediaFile').value='';
+  const linkUrl=$('adLink').value.trim();if(linkUrl){const u=new URL(linkUrl);if(u.protocol!=='https:')throw new Error('विज्ञापन लिंक HTTPS होना चाहिए।')}
+  await addDoc(collection(db,'advertisements'),{title,mediaType:$('adMediaType').value,mediaUrl:media.href,linkUrl,startAt:start,endAt:end,enabled:true,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid});
+  status('विज्ञापन Cloud में प्रकाशित हो गया।');$('adTitle').value='';$('adMediaUrl').value='';
  }catch(e){status(e.message||'विज्ञापन प्रकाशित नहीं हुआ।',true)}
 });
 $('releasePublishBtn')?.addEventListener('click',async()=>{
