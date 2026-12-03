@@ -20,15 +20,7 @@
  <div id="pinGate"><p>माता-पिता का PIN डालें</p><input id="pinInput" inputmode="numeric" maxlength="8" type="password" placeholder="PIN"><button class="primary" id="unlockBtn">खोलें</button><p class="hint">पहली बार PIN: <b>1234</b> (बदलना न भूलें)</p><p id="pinError" class="error"></p></div>
  <div id="adminContent" class="hidden">
   <div class="stats"><div><b id="videoCount">0</b><small>वीडियो</small></div><div><b id="storageCount">0 MB</b><small>अनुमानित स्टोरेज</small></div></div>
-  <div class="youtube-box">
-    <b>1. YouTube खोलें</b>
-    <p class="hint">माता-पिता YouTube पर वीडियो देखें। केवल वे वीडियो डाउनलोड करें जिनके लिए डाउनलोड की अनुमति/अधिकार हो। YouTube के अपने Offline Downloads इस ऐप में सीधे Import नहीं होते।</p>
-    <button class="secondary" id="youtubeBtn">▶ YouTube खोलें</button>
-  </div>
-  <label class="field">2. फोन में उपलब्ध वीडियो Import करें<input id="videoFiles" type="file" accept="video/*" multiple></label>
-  <label class="field">वीडियो क्वालिटी पसंद<select id="qualityMode"><option value="small">कम स्टोरेज (360p पसंद)</option><option value="medium" selected>सामान्य (480p पसंद)</option><option value="high">HD (720p पसंद)</option><option value="original">Original quality</option></select></label>
-  <p class="hint">क्वालिटी विकल्प डाउनलोड के समय की सलाह है; PWA वीडियो को खुद re-encode या YouTube से डाउनलोड नहीं करता। Import की गई फाइल की असली क्वालिटी वैसी ही रहती है।</p>
-  <div class="storage-card"><b>फोन स्टोरेज</b><span id="storageStatus">स्टोरेज जाँची जा रही है…</span></div>
+  <label class="field">वीडियो अपलोड करें<input id="videoFiles" type="file" accept="video/*" multiple></label>
   <p class="hint">वीडियो इसी डिवाइस में सेव होंगी और इंटरनेट के बिना चलेंगी। बड़ी वीडियो से फोन की स्टोरेज भर सकती है।</p>
   <label class="field">नई वीडियो की श्रेणी<select id="uploadCategory"><option>कार्टून</option><option>कविता</option><option>सीखें</option><option>जानवर</option><option>कहानियाँ</option><option>अन्य</option></select></label>
   <label class="field">बच्चों के लिए रोज़ाना समय सीमा (मिनट)<input id="dailyLimit" type="number" min="5" max="180" value="30"></label>
