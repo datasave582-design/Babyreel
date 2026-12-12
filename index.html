@@ -2,53 +2,41 @@
 <html lang="hi">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; media-src 'self' https: blob:; connect-src 'self' https: blob:; frame-src https://www.youtube-nocookie.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="theme-color" content="#101827"><meta name="description" content="बच्चों के लिए सुरक्षित ऑफलाइन वीडियो ऐप">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><link rel="stylesheet" href="style.css">
 <title>Baby Reels</title>
 </head>
 <body>
 <main id="app">
-  <header class="topbar"><div class="brand"><span class="logo">★</span><span>Baby Reels</span></div><div class="top-actions"><span id="timeLeft" class="time-left">⏱ --</span><span id="offlineTag">● OFFLINE</span><button id="parentBtn" aria-label="Parent settings">⚙</button></div></header>
+  <header class="topbar"><div class="brand"><span class="logo">★</span><span id="hello">Baby Reels</span></div><div class="top-actions"><span id="timeLeft" class="time-left">⏱ --</span><span id="offlineTag">● OFFLINE</span><button id="parentBtn" aria-label="Parent settings">⚙</button></div></header>
   <div id="chips" class="chips" aria-label="श्रेणियाँ"></div>
   <section id="feed" class="feed" aria-label="वीडियो फीड">
     <div id="empty" class="empty"><div class="big">🎈</div><h1>चलो वीडियो देखें!</h1><p>मम्मी-पापा पहले वीडियो जोड़ें। वीडियो एक बार जोड़ने के बाद बिना इंटरनेट भी चलेंगी।</p><button class="primary" id="emptyAdd">वीडियो जोड़ें</button></div>
     <div id="slides"></div>
   </section>
-  <nav class="bottom"><button class="navbtn active" id="homeBtn">⌂<small>वीडियो</small></button><button class="navbtn" id="favBtn">♡<small>पसंदीदा</small></button><button class="navbtn" id="categoryBtn">▦<small>श्रेणियाँ</small></button></nav>
+  <nav class="bottom"><button class="navbtn active" id="homeBtn">⌂<small>वीडियो</small></button><button class="navbtn" id="favBtn">♡<small>पसंदीदा</small></button><button class="navbtn" id="playBtn">🎨<small>मस्ती</small></button><button class="navbtn" id="categoryBtn">▦<small>श्रेणियाँ</small></button></nav>
 </main>
+<section id="play" class="play hidden">
+ <div class="play-head"><b>⭐ <span id="stars">0</span></b><button class="chip on" id="tabQuiz">गिनो</button><button class="chip" id="tabDraw">रंग भरो</button><button class="close" id="playClose">✕</button></div>
+ <div id="quiz"><h2>कितने हैं?</h2><div id="qItems"></div><div id="qOpts"></div><p id="qMsg" aria-live="polite"></p></div>
+ <div id="draw" class="hidden"><div id="colors"></div><canvas id="pad" width="600" height="800"></canvas></div>
+</section>
 <section id="parentPanel" class="panel hidden">
  <div class="panel-head"><div><span class="eyebrow">PARENT ZONE</span><h2>माता-पिता सेटिंग</h2></div><button class="close" id="closePanel">✕</button></div>
- <div id="pinGate"><p>माता-पिता का PIN डालें</p><input id="pinInput" inputmode="numeric" maxlength="8" type="password" placeholder="PIN"><button class="primary" id="unlockBtn">खोलें</button><p class="hint">इस डिवाइस का लोकल Parent PIN है। Cloud Admin के लिए नीचे Admin Email और Password लॉगिन इस्तेमाल करें।</p><p id="pinError" class="error"></p></div>
+ <div id="pinGate"><p id="pinTitle">माता-पिता का PIN डालें</p><input id="pinInput" inputmode="numeric" maxlength="8" type="password" placeholder="PIN"><button class="primary" id="unlockBtn">खोलें</button><p class="hint">इस डिवाइस का लोकल Parent PIN है।</p><p id="pinError" class="error"></p></div>
  <div id="adminContent" class="hidden">
   <div class="stats"><div><b id="videoCount">0</b><small>वीडियो</small></div><div><b id="storageCount">0 MB</b><small>अनुमानित स्टोरेज</small></div></div>
-  <section class="youtube-box" id="cloudAdminPanel">
-    <h3>☁️ Baby Reels Cloud Admin Control</h3>
-    <p class="hint">एक बार Firebase Project configure और deploy होने पर विज्ञापन व अनिवार्य ऐप अपडेट सभी ऑनलाइन डिवाइस पर लागू होंगे।</p>
-    <div id="cloudLoginBox">
-      <label class="field">Admin Email<input id="cloudAdminEmail" type="email" autocomplete="username" value="admin@gmail.com" placeholder="Admin Email"></label>
-      <label class="field">Admin Password<input id="cloudAdminPassword" type="password" autocomplete="current-password" placeholder="Admin Password"></label>
-      <button class="primary" id="cloudLoginBtn" type="button">Cloud Admin Login</button>
-    </div>
-    <p id="cloudStatus" class="hint" aria-live="polite">Firebase सेटअप की जाँच हो रही है…</p>
-    <div id="cloudAdminControls" class="hidden">
-      <h4>📢 Scheduled Advertisement</h4>
-      <label class="field">विज्ञापन का नाम<input id="adTitle" type="text" maxlength="100" placeholder="विज्ञापन शीर्षक"></label>
-      <label class="field">Media Type<select id="adMediaType"><option value="image">फोटो</option><option value="video">वीडियो</option></select></label>
-      <label class="field">फोटो / वीडियो का HTTPS URL<input id="adMediaUrl" type="url" placeholder="https://example.com/media.jpg"></label>
-      <p class="hint">नोट: Spark plan पर Firebase Storage उपलब्ध नहीं है। Media को किसी HTTPS hosting पर रखें और उसका URL यहाँ डालें।</p>
-      <label class="field">विज्ञापन लिंक (वैकल्पिक)<input id="adLink" type="url" placeholder="https://..."></label>
-      <label class="field">शुरू होने का समय<input id="adStart" type="datetime-local"></label>
-      <label class="field">समाप्ति का समय<input id="adEnd" type="datetime-local"></label>
-      <button class="primary" id="adPublishBtn" type="button">विज्ञापन प्रकाशित / Schedule करें</button>
-      <h4>⬆️ Mandatory App Update</h4>
-      <label class="field">न्यूनतम Version (जैसे 7.0.1)<input id="releaseVersion" type="text" value="7.1.0"></label>
-      <label class="field">अपडेट संदेश<input id="releaseMessage" type="text" value="नया Baby Reels अपडेट जरूरी है।"></label>
-      <label class="field"><input id="forceUpdate" type="checkbox" style="width:auto;margin-right:8px">पुराने Version को ब्लॉक करें</label>
-      <button class="primary" id="releasePublishBtn" type="button">Update Rule Publish करें</button>
-      <p class="hint">नोट: यह release gate न्यूनतम Version लागू करता है। नई वेबसाइट फाइलें भी hosting पर deploy करनी होंगी; केवल Version नंबर बदलने से नया code अपने आप upload नहीं होता।</p>
-      <button class="secondary" id="cloudLogoutBtn" type="button">Cloud Admin Logout</button>
-    </div>
-  </section>
+  <div class="youtube-box">
+    <h3>📚 पढ़ाई लाइब्रेरी (आसान डाउनलोड)</h3>
+    <p class="hint">Wikimedia Commons की मुफ़्त files। यहाँ बच्चों के लिए कोई filter नहीं है, इसलिए हर file पहले खुद पूरी देखें। श्रेणी नीचे "नई वीडियो की श्रेणी" से चुनें।</p>
+    <div id="libTopics" class="lib-topics"></div>
+    <select id="libType"><option value="video">🎬 वीडियो</option><option value="audio">🎵 ऑडियो</option></select>
+    <input id="libQuery" type="search" placeholder="अंग्रेज़ी में खोजें, जैसे elephant">
+    <button class="primary" id="libGo" type="button">🔍 खोजें</button>
+    <p id="libStatus" class="hint" aria-live="polite"></p>
+    <div id="libResults"></div>
+  </div>
   <div class="youtube-box">
     <h3>1. YouTube खोलें</h3>
     <p class="hint">माता-पिता YouTube पर वीडियो देखें। केवल वे वीडियो डाउनलोड करें जिनके लिए डाउनलोड की अनुमति/अधिकार हो। YouTube के अपने Offline Downloads इस ऐप में सीधे Import नहीं होते।</p>
@@ -73,6 +61,7 @@
   <h3>5. वीडियो फाइल लिंक डाउनलोड करें</h3>
   <p class="hint">अपनी/अनुमति वाली सीधी MP4 या WebM फाइल का लिंक डालें। YouTube/Instagram पेज लिंक से वीडियो फाइल डाउनलोड नहीं होती। होस्टिंग साइट की CORS अनुमति जरूरी है।</p>
   <input id="dlUrl" type="url" inputmode="url" placeholder="https://example.com/your-video.mp4">
+  <button class="secondary" id="pasteBtn" type="button">📋 कॉपी किया लिंक चिपकाएँ</button>
   <button class="primary" id="dlBtn" type="button">⬇ डाउनलोड करके सेव करें</button>
   <div id="dlProgress" class="progress hidden"><div id="dlBar"></div></div>
   <p id="dlStatus" class="hint"></p>
@@ -85,6 +74,9 @@
   <label class="field">Parent PIN बदलें<input id="newPin" type="password" inputmode="numeric" maxlength="8" placeholder="नया PIN (कम से कम 4 अंक)"></label>
   <label class="field">आँखों का ब्रेक (हर कितने मिनट पर, 0 = बंद)<input id="breakEvery" type="number" min="0" max="60" value="15"></label>
   <label class="field"><input id="autoNext" type="checkbox" style="width:auto;margin-right:8px">वीडियो खत्म होने पर अपने-आप अगली वीडियो चलाएँ</label>
+  <label class="field">बच्चे का नाम<input id="childName" maxlength="20" placeholder="जैसे: रिया"></label>
+  <label class="field">🌙 सोने का समय शुरू<input id="bedStart" type="time"></label>
+  <label class="field">☀️ सोने का समय खत्म<input id="bedEnd" type="time"></label>
   <button class="primary" id="saveSettings">सेटिंग सेव करें</button>
   <button class="secondary" id="moreTime" style="margin-top:10px">⏱ आज 15 मिनट और दें</button>
   <h3>सेव की गई वीडियो</h3><div id="manageList" class="manage-list"></div>
@@ -93,5 +85,9 @@
 </section>
 <div id="toast" class="toast"></div>
 <script src="app.js"></script>
+<button id="wakeBtn" aria-label="buttons दिखाएँ">☰</button>
+<script src="ui.js"></script>
+<script src="play.js"></script>
+<script src="library.js"></script>
 <script type="module" src="cloud-admin.js"></script>
 </body></html>

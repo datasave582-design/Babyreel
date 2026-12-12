@@ -16,16 +16,19 @@ const put=v=>req(db.transaction(STORE,'readwrite').objectStore(STORE).put(v));
 const del=id=>req(db.transaction(STORE,'readwrite').objectStore(STORE).delete(id));
 
 /* ---------- Settings ---------- */
-const DEFAULTS={pin:'1234',limit:30,breakEvery:15,autoNext:true,quality:'480'};
+const DEFAULTS={pin:'',limit:30,breakEvery:15,autoNext:true,childName:'',bedStart:'',bedEnd:'',quality:'480'};
 const settings=()=>({...DEFAULTS,...JSON.parse(localStorage.getItem('br-settings')||'{}')});
 const save=s=>localStorage.setItem('br-settings',JSON.stringify(s));
 const bonusMin=()=>Number(localStorage.getItem('br-bonus-'+today())||0);
 const watchedMs=()=>Number(localStorage.getItem('br-watch-'+today())||0);
 const limitMs=()=>(settings().limit+bonusMin())*60000;
 
+/* No allow-popups / top-navigation: child cannot leave the app from an embed */
+const SANDBOX='allow-scripts allow-same-origin allow-presentation';
+
 /* ---------- Feed ---------- */
 function cleanUrls(){currentUrls.forEach(u=>URL.revokeObjectURL(u));currentUrls=[]}
-function filtered(){return allVideos.filter(v=>mode==='fav'?v.fav:(mode==='all'||v.category===mode))}
+function filtered(){return allVideos.filter(v=>!v.pending).filter(v=>mode==='fav'?v.fav:(mode==='all'||v.category===mode))}
 
 function renderChips(){
   const box=$('chips');box.innerHTML='';
@@ -46,7 +49,7 @@ function ytSlide(v,i,n){
   el.querySelector('.yt-play').onclick=()=>{
     if(!navigator.onLine){toast('YouTube वीडियो के लिए इंटरनेट चाहिए।');return}
     if(overLimit())return showLimit();
-    const f=document.createElement('iframe');f.className='yt-frame';f.title=v.name;
+    const f=document.createElement('iframe');f.className='yt-frame';f.title=v.name;f.setAttribute('sandbox',SANDBOX);
     f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;f.referrerPolicy='strict-origin-when-cross-origin';
     f.src='https://www.youtube-nocookie.com/embed/'+v.ytId+'?autoplay=1&rel=0&modestbranding=1&playsinline=1';
     stage.append(f);
@@ -58,10 +61,10 @@ function ytSlide(v,i,n){
 }
 function igSlide(v,i,n){
   const el=document.createElement('article');el.className='slide yt-slide ig-slide';
-  el.innerHTML='<span class="category-chip">Instagram Reel</span><div class="yt-stage ig-stage"><div class="ig-placeholder">📱<b>Instagram वीडियो</b><span>चलाने के लिए इंटरनेट चाहिए</span><a class="primary ig-open" target="_blank" rel="noopener noreferrer">Instagram में खोलें</a></div></div><div class="video-shade"><p class="video-title"></p><span class="video-meta"></span></div><div class="video-actions"><button class="round fav" aria-label="पसंदीदा">♡</button></div>';
+  el.innerHTML='<span class="category-chip">Instagram Reel</span><div class="yt-stage ig-stage"><div class="ig-placeholder">📱<b>Instagram वीडियो</b><span>चलाने के लिए इंटरनेट चाहिए</span><span>▶ चलाने के लिए दबाएँ</span></div></div><div class="video-shade"><p class="video-title"></p><span class="video-meta"></span></div><div class="video-actions"><button class="round fav" aria-label="पसंदीदा">♡</button></div>';
   el.querySelector('.video-title').textContent=v.name;el.querySelector('.video-meta').textContent=`${i+1} / ${n} · Baby Reels`;
-  const stage=el.querySelector('.ig-stage'),open=el.querySelector('.ig-open');open.href=v.url;
-  stage.querySelector('.ig-placeholder').onclick=e=>{if(e.target.closest('a'))return;if(!navigator.onLine){toast('Instagram Reel के लिए इंटरनेट चाहिए।');return}if(overLimit())return showLimit();const f=document.createElement('iframe');f.className='yt-frame social-frame';f.title=v.name;f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;f.referrerPolicy='strict-origin-when-cross-origin';f.src=v.url.replace(/\/$/,'')+'/embed/';stage.innerHTML='';stage.append(f)};
+  const stage=el.querySelector('.ig-stage');
+  stage.querySelector('.ig-placeholder').onclick=e=>{if(!navigator.onLine){toast('Instagram Reel के लिए इंटरनेट चाहिए।');return}if(overLimit())return showLimit();const f=document.createElement('iframe');f.className='yt-frame social-frame';f.setAttribute('sandbox',SANDBOX);f.title=v.name;f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;f.referrerPolicy='strict-origin-when-cross-origin';f.src=v.url.replace(/\/$/,'')+'/embed/';stage.innerHTML='';stage.append(f)};
   const fb=el.querySelector('.fav');fb.textContent=v.fav?'♥':'♡';fb.onclick=async()=>{v.fav=!v.fav;await put(v);fb.textContent=v.fav?'♥':'♡';if(v.fav)burstHeart(el);else if(mode==='fav')render(true)};
   el.resetYt=()=>stage.querySelector('.social-frame')?.remove();return el;
 }
@@ -84,7 +87,8 @@ function render(keepScroll){
     const vid=el.querySelector('video');vid.src=url;vid.loop=!auto;
     el.querySelector('.category-chip').textContent=v.category;
     el.querySelector('.video-title').textContent=v.name;
-    el.querySelector('.video-meta').textContent=`${i+1} / ${list.length} · Baby Reels`;
+    el.querySelector('.video-meta').textContent=`${i+1} / ${list.length} · ${v.credit||'Baby Reels'}`;
+    if(v.blob.type.startsWith('audio/'))el.classList.add('audio-slide');
     const favBtn=el.querySelector('.fav');favBtn.textContent=v.fav?'♥':'♡';
     const toggleFav=async()=>{v.fav=!v.fav;await put(v);favBtn.textContent=v.fav?'♥':'♡';if(v.fav)burstHeart(el);else if(mode==='fav')render(true)};
     favBtn.onclick=toggleFav;
@@ -101,14 +105,18 @@ function render(keepScroll){
   observer=new IntersectionObserver(entries=>entries.forEach(e=>{
     const v=e.target.querySelector('video');
     if(!v){if(!e.isIntersecting)e.target.resetYt&&e.target.resetYt();return}
-    if(e.isIntersecting){if(overLimit()||document.querySelector('.break-screen')){v.pause();return}v.currentTime=0;v.play().catch(()=>{})}else v.pause();
+    if(e.isIntersecting){if(overLimit()||document.querySelector('.break-screen')){v.pause();return}v.currentTime=0;playWithSound(v)}else v.pause();
   }),{threshold:.65,root:feed});
   slides.querySelectorAll('.slide').forEach(s=>observer.observe(s));
   if(keepScroll)feed.scrollTop=prev;
 }
 
 /* ---------- Screen time, eye break ---------- */
-const overLimit=()=>watchedMs()>=limitMs();
+function inBed(){const {bedStart:a,bedEnd:b}=settings();if(!a||!b||a===b)return false;const t=new Date().toTimeString().slice(0,5);return a<b?t>=a&&t<b:t>=a||t<b}
+const overLimit=()=>inBed()||watchedMs()>=limitMs();
+const ACTIVITIES=['मेंढक की तरह 5 बार कूदो 🐸','मम्मी-पापा को एक झप्पी दो 🤗','कमरे में 3 लाल चीज़ें ढूँढो 🔴','एक गिलास पानी पियो 💧','हाथी की तरह चलकर दिखाओ 🐘'];
+const activity=()=>ACTIVITIES[Math.floor(Math.random()*ACTIVITIES.length)];
+function greet(){const n=settings().childName;$('hello').textContent=n?'नमस्ते '+n+'!':'Baby Reels'}
 let sinceBreak=0;
 function anyPlaying(){return !!document.querySelector('#slides .yt-frame')||[...document.querySelectorAll('#slides video')].some(v=>!v.paused&&!v.ended)}
 function fmtLeft(){const left=Math.max(0,limitMs()-watchedMs());const m=Math.ceil(left/60000);return '⏱ '+m+' मिनट बाकी'}
@@ -116,22 +124,27 @@ function showLimit(){
   if(document.querySelector('.pause-screen'))return;
   stopAll();
   const p=document.createElement('div');p.className='pause-screen';
+  if(inBed())p.dataset.bed='1';
   p.innerHTML='<div><div style="font-size:48px">🌙</div><h2>आज का वीडियो समय पूरा हुआ</h2><p>अब थोड़ा खेलें, किताब पढ़ें या आराम करें।</p><button class="primary" id="parentUnlock">माता-पिता के लिए</button></div>';
-  $('feed').appendChild(p);$('parentUnlock').onclick=openPanel;
+  document.body.appendChild(p);if(p.dataset.bed)p.querySelector('h2').textContent='अब सोने का समय है, शुभ रात्रि';else p.querySelector('p').textContent=activity();
+  $('parentUnlock').onclick=openPanel;
 }
 function showBreak(){
   if(document.querySelector('.break-screen')||document.querySelector('.pause-screen'))return;
   stopAll();
   const p=document.createElement('div');p.className='pause-screen break-screen';
-  let n=20;p.innerHTML='<div><div style="font-size:54px">👀</div><h2>आँखों का ब्रेक!</h2><p>दूर खिड़की से बाहर देखो और 3 बार पलकें झपकाओ।</p><h1 id="breakCount">20</h1></div>';
-  $('feed').appendChild(p);
+  let n=20;p.innerHTML='<div><div style="font-size:54px">👀</div><h2>आँखों का ब्रेक!</h2><p>दूर देखो, पलकें झपकाओ, फिर: '+activity()+'</p><h1 id="breakCount">20</h1></div>';
+  document.body.appendChild(p);
   const t=setInterval(()=>{n--;const c=$('breakCount');if(c)c.textContent=n;if(n<=0){clearInterval(t);p.remove();sinceBreak=0;const vis=[...document.querySelectorAll('#slides .slide')].find(s=>{const r=s.getBoundingClientRect(),f=$('feed').getBoundingClientRect();return r.top>=f.top-10&&r.top<f.bottom-100});(vis||document.querySelector('#slides .slide'))?.querySelector('video')?.play().catch(()=>{})}},1000);
 }
 setInterval(()=>{
   if(document.visibilityState!=='visible')return;
   if($('timeLeft'))$('timeLeft').textContent=fmtLeft();
+  const lock=document.querySelector('.pause-screen:not(.break-screen)');
+  if(lock&&lock.dataset.bed&&!inBed())lock.remove();
+  if(!lock&&overLimit()){document.querySelector('.break-screen')?.remove();return showLimit()}
   if(document.querySelector('.pause-screen'))return;
-  if(!anyPlaying())return;
+  if(!anyPlaying()&&$('play').classList.contains('hidden'))return;
   localStorage.setItem('br-watch-'+today(),watchedMs()+1000);
   sinceBreak+=1000;
   if(overLimit())return showLimit();
@@ -167,17 +180,35 @@ function manage(){
     ren.onclick=async()=>{const n=prompt('वीडियो का नया नाम',v.name);if(n&&n.trim()){v.name=n.trim();await put(v);refresh()}};
     const b=document.createElement('button');b.textContent='हटाएँ';
     b.onclick=async()=>{if(confirm('यह वीडियो हटाएँ?')){await del(v.id);refresh()}};
-    d.append(name,sel,ren,b);box.append(d);
+    d.append(name,sel,ren,b);
+    if(v.pending){name.textContent='⏳ '+v.name;const ok=document.createElement('button');ok.textContent='✔ मंज़ूर करें';ok.onclick=async()=>{delete v.pending;await put(v);refresh()};d.append(ok)}box.append(d);
   });
 }
-function openPanel(){$('parentPanel').classList.remove('hidden');$('pinGate').classList.remove('hidden');$('adminContent').classList.add('hidden');$('pinInput').value='';$('pinError').textContent=''}
-function unlock(){
-  if($('pinInput').value===settings().pin){
-    const s=settings();
-    $('pinGate').classList.add('hidden');$('adminContent').classList.remove('hidden');
-    $('dailyLimit').value=s.limit;$('breakEvery').value=s.breakEvery;$('autoNext').checked=s.autoNext;$('qualityPref').value=s.quality;
-    refresh();
-  }else $('pinError').textContent='गलत PIN। फिर कोशिश करें।';
+const needsSetup=()=>{const s=settings();return !s.pinHash&&(!s.pin||s.pin==='1234')};
+async function hashPin(pin,salt){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+pin));return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')}
+async function setPin(pin){const salt=crypto.randomUUID();save({...settings(),pin:'',salt,pinHash:await hashPin(pin,salt)})}
+function openPanel(){$('parentPanel').classList.remove('hidden');$('pinGate').classList.remove('hidden');$('adminContent').classList.add('hidden');$('pinInput').value='';$('pinError').textContent='';$('pinTitle').textContent=needsSetup()?'नया Parent PIN बनाएँ (4–8 अंक)':'माता-पिता का PIN डालें'}
+async function unlock(){
+  const pin=$('pinInput').value,err=$('pinError');
+  const wait=Number(localStorage.getItem('br-lock')||0)-Date.now();
+  if(wait>0){err.textContent=Math.ceil(wait/1000)+' सेकंड बाद कोशिश करें।';return}
+  if(needsSetup()){
+    if(!/^\d{4,8}$/.test(pin)||pin==='1234'){err.textContent='4–8 अंक रखें (1234 नहीं)।';return}
+    await setPin(pin);
+  }else{
+    const s=settings(),ok=s.pinHash?await hashPin(pin,s.salt)===s.pinHash:pin===s.pin;
+    if(!ok){
+      const n=Number(localStorage.getItem('br-fails')||0)+1;localStorage.setItem('br-fails',n);
+      if(n%5===0)localStorage.setItem('br-lock',Date.now()+60000);
+      err.textContent=n%5===0?'बहुत गलत कोशिशें। 1 मिनट रुकें।':'गलत PIN। फिर कोशिश करें।';return;
+    }
+    if(!s.pinHash)await setPin(pin);
+  }
+  localStorage.removeItem('br-fails');
+  const s=settings();
+  $('pinGate').classList.add('hidden');$('adminContent').classList.remove('hidden');
+  $('dailyLimit').value=s.limit;$('breakEvery').value=s.breakEvery;$('autoNext').checked=s.autoNext;$('qualityPref').value=s.quality;$('childName').value=s.childName;$('bedStart').value=s.bedStart;$('bedEnd').value=s.bedEnd;
+  refresh();
 }
 $('parentBtn').onclick=openPanel;
 $('closePanel').onclick=()=>$('parentPanel').classList.add('hidden');
@@ -258,7 +289,7 @@ const BLOCKED=/(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com|instagram\.co
 async function downloadFromUrl(){
   const status=$('dlStatus'),bar=$('dlBar'),wrap=$('dlProgress'),btn=$('dlBtn');
   let u;try{u=new URL($('dlUrl').value.trim())}catch(e){status.textContent='सही लिंक डालें (https://…)';return}
-  if(!/^https?:$/.test(u.protocol)){status.textContent='सिर्फ http/https लिंक चलेंगे।';return}
+  if(u.protocol!=='https:'){status.textContent='सिर्फ https लिंक चलेंगे।';return}
   if(BLOCKED.test(u.hostname)){status.textContent='YouTube/Instagram लिंक से फाइल डाउनलोड समर्थित नहीं है। ऊपर वाले लिंक बॉक्स में डालकर YouTube वीडियो या सार्वजनिक Instagram Reel को फीड में जोड़ें; ऑफलाइन के लिए अपनी वीडियो Import करें या सीधा MP4 लिंक दें।';return}
   btn.disabled=true;wrap.classList.remove('hidden');bar.style.width='0%';status.textContent='डाउनलोड शुरू…';
   try{
@@ -283,13 +314,15 @@ async function downloadFromUrl(){
 $('dlBtn').onclick=downloadFromUrl;
 
 /* ---------- Settings / misc ---------- */
-$('saveSettings').onclick=()=>{
+$('saveSettings').onclick=async()=>{
   const s=settings(),pin=$('newPin').value;
   if(pin&&!/^\d{4,8}$/.test(pin)){toast('PIN 4 से 8 अंकों का रखें।');return}
-  save({pin:pin||s.pin,limit:Math.max(5,Math.min(180,Number($('dailyLimit').value)||30)),
+  save({...s,childName:$('childName').value.trim(),bedStart:$('bedStart').value,bedEnd:$('bedEnd').value,limit:Math.max(5,Math.min(180,Number($('dailyLimit').value)||30)),
         breakEvery:Math.max(0,Math.min(60,Number($('breakEvery').value)||0)),
         autoNext:$('autoNext').checked,quality:$('qualityPref').value});
-  $('newPin').value='';toast('सेटिंग सेव हो गई।');render(true);
+  if(pin)await setPin(pin);
+  if(!overLimit())document.querySelectorAll('.pause-screen:not(.break-screen)').forEach(p=>p.remove());
+  greet();$('newPin').value='';toast('सेटिंग सेव हो गई।');render(true);
 };
 $('qualityPref').onchange=()=>save({...settings(),quality:$('qualityPref').value});
 $('moreTime').onclick=()=>{
@@ -306,5 +339,5 @@ $('favBtn').onclick=()=>{mode='fav';setNav('favBtn');renderChips();render()};
 $('categoryBtn').onclick=()=>{document.body.classList.toggle('nochips');setNav('categoryBtn')};
 
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
-if(/[?&]shared=/.test(location.search)){const n=Number((location.search.match(/shared=(-?\d+)/)||[])[1]);setTimeout(()=>toast(n>0?n+' वीडियो Baby Reels में जुड़ गई (श्रेणी: अन्य)।':n===0?'शेयर में कोई वीडियो/YouTube लिंक नहीं मिला।':'शेयर जोड़ने में दिक्कत हुई।'),600);history.replaceState(null,'',location.pathname)}
-(async()=>{renderChips();$('timeLeft').textContent=fmtLeft();try{await openDB();await refresh()}catch(e){toast('इस ब्राउज़र में लोकल स्टोरेज उपलब्ध नहीं है।')}})();
+if(/[?&]shared=/.test(location.search)){const n=Number((location.search.match(/shared=(-?\d+)/)||[])[1]);setTimeout(()=>toast(n>0?n+' वीडियो आई है। Parent Zone में मंज़ूरी दें।':n===0?'शेयर में कोई वीडियो/YouTube लिंक नहीं मिला।':'शेयर जोड़ने में दिक्कत हुई।'),600);history.replaceState(null,'',location.pathname)}
+(async()=>{greet();renderChips();$('timeLeft').textContent=fmtLeft();try{await openDB();await refresh();if(overLimit())showLimit()}catch(e){toast('इस ब्राउज़र में लोकल स्टोरेज उपलब्ध नहीं है।')}})();

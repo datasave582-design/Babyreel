@@ -2,24 +2,13 @@
 
 यह build Cloud Admin के लिए Firebase Authentication Email/Password इस्तेमाल करता है। Cloud Functions, Secret Manager, App Check site-key dependency और Firebase Storage upload हटाए गए हैं।
 
-## Admin Email
+## Admin setup (ज़रूरी)
 
-अधिकृत Admin Email: `admin@gmail.com`
-
-## Firebase setup (बिना Billing / Spark plan)
-
-1. Firebase Console में Authentication > Sign-in method > Email/Password enable करें।
-2. Authentication > Users में `admin@gmail.com` यूजर बनाएँ और मजबूत Password सेट करें। Password किसी के साथ साझा न करें।
-3. Firestore Database बनाकर `firestore.rules` deploy करें। CLI deploy: `firebase deploy --only firestore:rules` (या Console में Rules paste/publish करें)।
-4. Hosting पर `index.html`, `style.css`, `app.js`, `sw.js`, `manifest.webmanifest`, `firebase-config.js`, `cloud-admin.js` और icons deploy करें।
-5. Parent Zone खोलें, अपने डिवाइस का Parent PIN डालें, फिर Cloud Admin में `admin@gmail.com` और Firebase में बनाया Password डालकर लॉगिन करें।
-
-## Security
-
-- Firestore rules में केवल Firebase Auth token के `email == admin@gmail.com` वाले signed-in user को admin writes मिलते हैं।
-- Admin Email client UI में भी allowlist है; असली सुरक्षा Firestore Security Rules लागू करते हैं।
-- Firebase Console में इस email का user केवल अपने नियंत्रण वाले खाते के रूप में बनाएँ। अन्य लोगों को इस account का Password न दें।
-- Local Parent PIN और Cloud Admin Login अलग हैं। Local Parent PIN इसी डिवाइस पर वीडियो/settings नियंत्रण करता है।
+1. Authentication > Users में अपना असली email वाला user बनाएँ, मजबूत password रखें। पुराना `admin@gmail.com` user delete करें।
+2. उस user का UID कॉपी करें। Firestore में collection `admins`, document ID = UID (कोई भी field, जैसे `role: "admin"`) बनाएँ।
+3. Authentication > Settings > User actions में "Enable create (sign-up)" बंद करें।
+4. `firebase deploy --only firestore:rules` चलाएँ।
+5. Authentication Users, `advertisements` और `appConfig` में कोई अनजान entry तो नहीं, जाँचें।
 
 ## Spark plan limitations
 
@@ -35,3 +24,7 @@ firebase deploy --only firestore:rules
 ```
 
 Android wrapper के लिए Capacitor config मौजूद है।
+
+## Admin page
+
+Admin login अब app के Parent Zone में नहीं है। `admin.html` खोलें (hosting पर `admin.js`, `play.js` भी deploy करें)।

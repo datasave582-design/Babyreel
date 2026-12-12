@@ -4,7 +4,7 @@
   "short_name": "Baby Reels",
   "start_url": "./",
   "scope": "./",
-  "display": "standalone",
+  "display": "fullscreen",
   "background_color": "#101827",
   "theme_color": "#101827",
   "description": "बच्चों के लिए माता-पिता द्वारा चुने गए सुरक्षित वीडियो",
@@ -40,5 +40,5 @@
       ]
     }
   },
-  "version": "7.1.0"
+  "version": "8.0.0"
 }
