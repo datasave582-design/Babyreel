@@ -55,5 +55,8 @@ body.admin{overflow:auto;padding:12px}body.admin #cloudAdminPanel{max-width:520p
 body.idle .topbar,body.idle .chips,body.idle .bottom,body.idle .video-actions,body.idle .video-shade,body.idle .category-chip{opacity:0;pointer-events:none}
 #wakeBtn{display:none;position:fixed;left:8px;bottom:12px;z-index:7;width:38px;height:38px;border-radius:50%;background:#0004;color:#fff8}
 body.idle #wakeBtn{display:block}
-/* फोन टेढ़ा (landscape): buttons एक लाइन में नीचे */
+/* landscape: buttons in one row at the bottom */
 @media(max-height:560px){.video-actions,.yt-slide .video-actions{bottom:8px;grid-auto-flow:column;align-items:center}.vol{writing-mode:horizontal-tb;direction:ltr;width:90px;height:36px}.bottom{flex-direction:row;bottom:8px;width:auto}.video-shade{padding-bottom:70px}}
+
+.rep-row{display:grid;grid-template-columns:90px 1fr 56px;gap:8px;align-items:center}.rep-row span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.rep-row i{height:8px;border-radius:4px;background:#22a06b;justify-self:start}.rep-row b{text-align:right;font-size:12px}#report h4{margin:8px 0 2px}

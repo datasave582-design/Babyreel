@@ -14,7 +14,7 @@ function startFirebase(){
 function ensureOverlay(){
  let el=$('brAdOverlay'); if(el)return el;
  el=document.createElement('div');el.id='brAdOverlay';el.style.cssText='position:fixed;inset:0;z-index:99999;background:#101827ee;display:none;align-items:center;justify-content:center;padding:18px';
- el.innerHTML='<div style="background:white;color:#182230;border-radius:20px;max-width:440px;width:100%;padding:16px;position:relative"><button id="brAdClose" style="position:absolute;right:12px;top:10px;border:0;background:#eee;border-radius:20px;padding:8px 12px">बंद करें ✕</button><div id="brAdBody" style="padding-top:30px"></div></div>';
+ el.innerHTML='<div style="background:white;color:#182230;border-radius:20px;max-width:440px;width:100%;padding:16px;position:relative"><button id="brAdClose" style="position:absolute;right:12px;top:10px;border:0;background:#eee;border-radius:20px;padding:8px 12px">Close ✕</button><div id="brAdBody" style="padding-top:30px"></div></div>';
  document.body.append(el);$('brAdClose').onclick=()=>{el.style.display='none';$('brAdBody').replaceChildren()};return el;
 }
 function showAd(data){
@@ -22,9 +22,9 @@ function showAd(data){
  const overlay=ensureOverlay(),body=$('brAdBody');body.replaceChildren();
  if(data.mediaType==='video'){
   const v=document.createElement('video');v.src=data.mediaUrl;v.controls=true;v.autoplay=true;v.playsInline=true;v.style.cssText='width:100%;max-height:55vh;border-radius:12px';body.append(v);
- }else{const img=document.createElement('img');img.src=data.mediaUrl;img.alt=data.title||'विज्ञापन';img.style.cssText='width:100%;max-height:55vh;object-fit:contain;border-radius:12px';body.append(img)}
- const h=document.createElement('h3');h.textContent=data.title||'जानकारी';body.append(h);
- if(/^https:\/\//i.test(data.linkUrl||'')){const p=document.createElement('p');p.textContent='माता-पिता के लिए: '+data.linkUrl;p.style.cssText='font-size:12px;word-break:break-all';body.append(p)}
+ }else{const img=document.createElement('img');img.src=data.mediaUrl;img.alt=data.title||'Ad';img.style.cssText='width:100%;max-height:55vh;object-fit:contain;border-radius:12px';body.append(img)}
+ const h=document.createElement('h3');h.textContent=data.title||'Info';body.append(h);
+ if(/^https:\/\//i.test(data.linkUrl||'')){const p=document.createElement('p');p.textContent='For parents: '+data.linkUrl;p.style.cssText='font-size:12px;word-break:break-all';body.append(p)}
  overlay.style.display='flex';
 }
 function activeNow(a){const now=Date.now();const start=a.startAt?.toMillis?.()??new Date(a.startAt).getTime();const end=a.endAt?.toMillis?.()??new Date(a.endAt).getTime();return a.enabled===true&&start<=now&&end>=now}
@@ -42,13 +42,13 @@ async function checkMandatoryUpdate(){
   const cfg=snap.data();if(!cfg.forceUpdate||!cfg.minVersion)return;
   const cmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   if(cmp(APP_VERSION,cfg.minVersion)>=0)return;
-  let screen=$('brUpdateGate');if(!screen){screen=document.createElement('div');screen.id='brUpdateGate';screen.style.cssText='position:fixed;inset:0;z-index:100000;background:#101827;color:white;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px';screen.innerHTML='<div><div style="font-size:48px">⬆️</div><h2>Baby Reels अपडेट जरूरी है</h2><p id="brUpdateMsg">नया संस्करण तैयार हो रहा है।</p><button id="brUpdateBtn" style="padding:12px 20px;border:0;border-radius:12px;background:#fbbf24;font-weight:bold">अपडेट करें</button></div>';document.body.append(screen)}
-  $('brUpdateMsg').textContent=cfg.message||'ऐप का नया संस्करण उपलब्ध है। पहले अपडेट करें।';
-  $('brUpdateBtn').onclick=async()=>{try{const reg=await navigator.serviceWorker?.getRegistration();if(reg){await reg.update();if(reg.waiting){reg.waiting.postMessage({type:'SKIP_WAITING'});}else{location.reload();}}else location.reload();}catch(e){$('brUpdateMsg').textContent='अपडेट नहीं हो सका। इंटरनेट चालू करके दोबारा कोशिश करें।'}};
+  let screen=$('brUpdateGate');if(!screen){screen=document.createElement('div');screen.id='brUpdateGate';screen.style.cssText='position:fixed;inset:0;z-index:100000;background:#101827;color:white;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px';screen.innerHTML='<div><div style="font-size:48px">⬆️</div><h2>Baby Reels needs an update</h2><p id="brUpdateMsg">Getting the new version ready.</p><button id="brUpdateBtn" style="padding:12px 20px;border:0;border-radius:12px;background:#fbbf24;font-weight:bold">Update</button></div>';document.body.append(screen)}
+  $('brUpdateMsg').textContent=cfg.message||'A new version of the app is available. Please update first.';
+  $('brUpdateBtn').onclick=async()=>{try{const reg=await navigator.serviceWorker?.getRegistration();if(reg){await reg.update();if(reg.waiting){reg.waiting.postMessage({type:'SKIP_WAITING'});}else{location.reload();}}else location.reload();}catch(e){$('brUpdateMsg').textContent='Update failed. Connect to the internet and try again.'}};
  }catch(e){console.warn('Version check failed',e)}
 }
 async function init(){
  if(!configured())return;
- startFirebase();watchAds();await checkMandatoryUpdate();
+ startFirebase();await checkMandatoryUpdate();
 }
 init().catch(e=>console.warn(e));

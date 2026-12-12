@@ -3,7 +3,7 @@
   "version": "8.0.0",
   "private": true,
   "scripts": {
-    "build": "mkdir -p www && cp index.html style.css app.js play.js ui.js library.js admin.html admin.js sw.js manifest.webmanifest icon-192.png icon-512.png firebase-config.js cloud-admin.js www/",
+    "build": "mkdir -p www && cp index.html style.css app.js privacy.html play.js ui.js library.js admin.html admin.js sw.js manifest.webmanifest icon-192.png icon-512.png firebase-config.js cloud-admin.js www/",
     "deploy:firebase": "firebase deploy --only firestore:rules"
   },
   "dependencies": {

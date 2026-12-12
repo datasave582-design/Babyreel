@@ -13,40 +13,40 @@ async function showAdmin(user){
  const isAdmin=await isAdminUser(user);
  $('cloudAdminControls').classList.toggle('hidden',!isAdmin);
  $('cloudLoginBox').classList.toggle('hidden',isAdmin);
- if(isAdmin){status('Admin सुरक्षित रूप से लॉगिन है।');}
+ if(isAdmin){status('Admin signed in.');}
 }
 $('cloudLoginBtn')?.addEventListener('click',async()=>{
  try{
-  if(!configured())throw new Error('Firebase config भरना बाकी है।');
+  if(!configured())throw new Error('Fill in the Firebase config.');
   const email=$('cloudAdminEmail').value.trim().toLowerCase();
   const password=$('cloudAdminPassword').value;
-  if(!password)throw new Error('Admin Password डालें।');
+  if(!password)throw new Error('Enter the admin password.');
   if(!app)startFirebase();
   const credential=await signInWithEmailAndPassword(auth,email,password);
-  if(!await isAdminUser(credential.user)){await signOut(auth);throw new Error('यह खाता Admin नहीं है।');}
+  if(!await isAdminUser(credential.user)){await signOut(auth);throw new Error('This account is not an admin.');}
   $('cloudAdminPassword').value='';showAdmin(credential.user);
- }catch(e){status(e.code==='auth/invalid-credential'?'Email या Password गलत है।':(e.message||'लॉगिन नहीं हुआ।'),true)}
+ }catch(e){status(e.code==='auth/invalid-credential'?'Wrong email or password.':(e.message||'Sign-in failed.'),true)}
 });
-$('cloudLogoutBtn')?.addEventListener('click',async()=>{if(auth)await signOut(auth);$('cloudAdminControls').classList.add('hidden');$('cloudLoginBox').classList.remove('hidden');status('Admin लॉगआउट हो गया।')});
+$('cloudLogoutBtn')?.addEventListener('click',async()=>{if(auth)await signOut(auth);$('cloudAdminControls').classList.add('hidden');$('cloudLoginBox').classList.remove('hidden');status('Admin signed out.')});
 $('adPublishBtn')?.addEventListener('click',async()=>{
  try{
-  if(!auth?.currentUser)throw new Error('पहले अधिकृत Admin लॉगिन करें।');
-  const title=$('adTitle').value.trim();if(!title)throw new Error('विज्ञापन का नाम लिखें।');
+  if(!auth?.currentUser)throw new Error('Sign in as admin first.');
+  const title=$('adTitle').value.trim();if(!title)throw new Error('Enter an ad name.');
   const mediaUrl=$('adMediaUrl').value.trim();let media;
-  try{media=new URL(mediaUrl)}catch(e){throw new Error('सही HTTPS Media URL डालें।')}
-  if(media.protocol!=='https:')throw new Error('Media URL HTTPS होना चाहिए।');
-  const start=new Date($('adStart').value),end=new Date($('adEnd').value);if(!Number.isFinite(+start)||!Number.isFinite(+end)||end<=start)throw new Error('सही शुरू और समाप्ति समय चुनें।');
-  const linkUrl=$('adLink').value.trim();if(linkUrl){const u=new URL(linkUrl);if(u.protocol!=='https:')throw new Error('विज्ञापन लिंक HTTPS होना चाहिए।')}
+  try{media=new URL(mediaUrl)}catch(e){throw new Error('Enter a valid HTTPS media URL.')}
+  if(media.protocol!=='https:')throw new Error('Media URL must be HTTPS.');
+  const start=new Date($('adStart').value),end=new Date($('adEnd').value);if(!Number.isFinite(+start)||!Number.isFinite(+end)||end<=start)throw new Error('Choose valid start and end times.');
+  const linkUrl=$('adLink').value.trim();if(linkUrl){const u=new URL(linkUrl);if(u.protocol!=='https:')throw new Error('Ad link must be HTTPS.')}
   await addDoc(collection(db,'advertisements'),{title,mediaType:$('adMediaType').value,mediaUrl:media.href,linkUrl,startAt:start,endAt:end,enabled:true,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid});
-  status('विज्ञापन Cloud में प्रकाशित हो गया।');$('adTitle').value='';$('adMediaUrl').value='';
- }catch(e){status(e.message||'विज्ञापन प्रकाशित नहीं हुआ।',true)}
+  status('Ad published to the cloud.');$('adTitle').value='';$('adMediaUrl').value='';
+ }catch(e){status(e.message||'Ad was not published.',true)}
 });
 $('releasePublishBtn')?.addEventListener('click',async()=>{
  try{
-  if(!auth?.currentUser)throw new Error('पहले Admin लॉगिन करें।');
-  const version=$('releaseVersion').value.trim();if(!/^\d+\.\d+\.\d+$/.test(version))throw new Error('Version 7.0.1 जैसे format में लिखें।');
+  if(!auth?.currentUser)throw new Error('Sign in as admin first.');
+  const version=$('releaseVersion').value.trim();if(!/^\d+\.\d+\.\d+$/.test(version))throw new Error('Use a version format like 8.0.1.');
   await setDoc(doc(db,'appConfig','release'),{minVersion:version,forceUpdate:$('forceUpdate').checked,message:$('releaseMessage').value.trim(),updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid});
-  status('नया Version नियम प्रकाशित हुआ। अगली बार ऐप खुलने/online होने पर जाँच होगी।');
- }catch(e){status(e.message||'Version publish नहीं हुआ।',true)}
+  status('Update rule published. It is checked the next time the app opens online.');
+ }catch(e){status(e.message||'Version was not published.',true)}
 });
-if(configured()){startFirebase();status('Admin लॉगिन करें।');onAuthStateChanged(auth,showAdmin)}else status('Firebase config अधूरी है।',true);
+if(configured()){startFirebase();status('Admin sign-in.');onAuthStateChanged(auth,showAdmin)}else status('Firebase config is incomplete.',true);
